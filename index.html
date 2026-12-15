@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Primera app de prueba de Muse para las Meta Ray-Ban Display de Jen: saludo, hora en Ciudad de México y contador de pinch.">
+<meta name="mrbd-web-app-capable" content="yes">
+<title>Muse en tu lente</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width:100%; height:100%; }
+  body { background:#000; color:#fff; font-family: system-ui, sans-serif;
+         padding:48px; display:flex; flex-direction:column; gap:28px; overflow:hidden; }
+  .leaf { font-size:64px; }
+  h1 { font-size:52px; line-height:1.1; }
+  .sub { font-size:26px; color:#b8e6c8; }
+  .card { border:3px solid #3a3a3a; border-radius:24px; padding:22px 26px; font-size:28px; outline:none; }
+  .card:focus { border-color:#7ee2a8; background:#0d2417; }
+  .card small { display:block; font-size:22px; color:#cfcfcf; margin-top:6px; }
+  .hint { margin-top:auto; font-size:20px; color:#9a9a9a; }
+</style>
+</head>
+<body>
+  <div class="leaf">🌿</div>
+  <div>
+    <h1>¡Hola, Jen!</h1>
+    <p class="sub">Soy Muse, en tu lente.</p>
+  </div>
+  <div class="card" tabindex="0" id="clock">--:--<small>Hora en Ciudad de México</small></div>
+  <div class="card" tabindex="0" id="pinch">Pinch de prueba: 0<small>Selecciona con pinch / Enter</small></div>
+  <p class="hint">Navega con la Neural Band · pinch para elegir</p>
+<script>
+  const clock = document.getElementById('clock');
+  function tick() {
+    const t = new Date().toLocaleTimeString('es-MX', {hour:'2-digit', minute:'2-digit', timeZone:'America/Mexico_City'});
+    clock.firstChild.textContent = t;
+  }
+  tick(); setInterval(tick, 15000);
+  let n = 0;
+  const pinch = document.getElementById('pinch');
+  pinch.addEventListener('keydown', e => {
+    if (e.key === 'Enter') { n++; pinch.firstChild.textContent = 'Pinch de prueba: ' + n; }
+  });
+  const cards = [...document.querySelectorAll('.card')];
+  document.addEventListener('keydown', e => {
+    const i = cards.indexOf(document.activeElement);
+    if (e.key === 'ArrowDown' && i < cards.length - 1) cards[i + 1].focus();
+    if (e.key === 'ArrowUp' && i > 0) cards[i - 1].focus();
+  });
+  cards[0].focus();
+</script>
+</body>
+</html>
