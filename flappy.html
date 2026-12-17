@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Flappy Muse: un juego estilo Flappy Bird para las Meta Ray-Ban Display de Jen. Cada pinch hace volar al pajarito cobrizo.">
+<meta name="mrbd-web-app-capable" content="yes">
+<title>Flappy Muse</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width:100%; height:100%; background:#000; overflow:hidden; }
+  body { font-family: system-ui, sans-serif; }
+  #game { display:block; width:100vw; height:100vh; outline:none; }
+</style>
+</head>
+<body>
+<canvas id="game" width="600" height="600" tabindex="0"></canvas>
+<script>
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const W = 600, H = 600;
+
+  // Física indulgente: el pinch tiene más latencia que un toque de pantalla.
+  const GRAVITY = 1400;        // px/s^2
+  const FLAP = -430;           // px/s
+  const PIPE_SPEED = 150;      // px/s
+  const PIPE_GAP = 215;        // px de hueco vertical
+  const PIPE_WIDTH = 86;
+  const PIPE_SPACING = 330;    // px entre tuberías
+  const BIRD_X = 170;
+  const BIRD_R = 21;
+
+  let state = 'ready';         // ready | playing | over
+  let birdY = H / 2, vel = 0, wing = 0;
+  let pipes = [];
+  let score = 0;
+  let best = parseInt(localStorage.getItem('muse-flappy-best') || '0', 10);
+  let last = null;
+
+  function reset() {
+    birdY = H / 2; vel = 0; pipes = []; score = 0;
+    pipes.push({ x: W + 120, gapY: 150 + Math.random() * (H - 300), passed: false });
+  }
+
+  function flap() {
+    if (state === 'ready') { state = 'playing'; vel = FLAP; }
+    else if (state === 'playing') { vel = FLAP; }
+    else if (state === 'over') { reset(); state = 'ready'; }
+  }
+
+  function step(dt) {
+    wing += dt * 18;
+    if (state === 'playing') {
+      vel += GRAVITY * dt;
+      birdY += vel * dt;
+      for (const p of pipes) {
+        p.x -= PIPE_SPEED * dt;
+        if (!p.passed && p.x + PIPE_WIDTH < BIRD_X - BIRD_R) { p.passed = true; score++; }
+      }
+      if (pipes.length && pipes[pipes.length - 1].x < W - PIPE_SPACING) {
+        pipes.push({ x: W + 40, gapY: 150 + Math.random() * (H - 300), passed: false });
+      }
+      pipes = pipes.filter(p => p.x + PIPE_WIDTH > -10);
+      // Colisiones
+      if (birdY + BIRD_R >= H || birdY - BIRD_R <= 0) return gameOver();
+      for (const p of pipes) {
+        if (BIRD_X + BIRD_R > p.x && BIRD_X - BIRD_R < p.x + PIPE_WIDTH) {
+          if (birdY - BIRD_R < p.gapY || birdY + BIRD_R > p.gapY + PIPE_GAP) return gameOver();
+        }
+      }
+    } else if (state === 'ready') {
+      birdY = H / 2 + Math.sin(wing * 0.35) * 10;
+    }
+  }
+
+  function gameOver() {
+    state = 'over';
+    if (score > best) { best = score; localStorage.setItem('muse-flappy-best', String(best)); }
+  }
+
+  function drawBird() {
+    ctx.save();
+    ctx.translate(BIRD_X, birdY);
+    const tilt = Math.max(-0.35, Math.min(0.9, vel / 900));
+    ctx.rotate(state === 'playing' ? tilt : 0);
+    // cuerpo cobrizo
+    ctx.fillStyle = '#e08a4c';
+    ctx.beginPath(); ctx.arc(0, 0, BIRD_R, 0, Math.PI * 2); ctx.fill();
+    // ala
+    ctx.fillStyle = '#b85c28';
+    const w = Math.sin(wing) * 5;
+    ctx.beginPath(); ctx.ellipse(-4, 4 + w, 12, 7, -0.5, 0, Math.PI * 2); ctx.fill();
+    // ojo
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(8, -6, 6.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#1a1a1a';
+    ctx.beginPath(); ctx.arc(10, -6, 3.2, 0, Math.PI * 2); ctx.fill();
+    // pico
+    ctx.fillStyle = '#ffd23e';
+    ctx.beginPath(); ctx.moveTo(16, -2); ctx.lineTo(30, 2); ctx.lineTo(16, 6); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+
+  function draw() {
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, W, H);
+    // tuberías (hojas verdes brillantes: en el lente, el negro es transparente)
+    for (const p of pipes) {
+      ctx.fillStyle = '#39d353';
+      ctx.fillRect(p.x, 0, PIPE_WIDTH, p.gapY);
+      ctx.fillRect(p.x, p.gapY + PIPE_GAP, PIPE_WIDTH, H - (p.gapY + PIPE_GAP));
+      ctx.fillStyle = '#7ee2a8';
+      ctx.fillRect(p.x - 5, p.gapY - 26, PIPE_WIDTH + 10, 26);
+      ctx.fillRect(p.x - 5, p.gapY + PIPE_GAP, PIPE_WIDTH + 10, 26);
+    }
+    // suelo
+    ctx.fillStyle = '#14532d';
+    ctx.fillRect(0, H - 8, W, 8);
+    drawBird();
+    // textos
+    ctx.fillStyle = '#fff';
+    ctx.textAlign = 'center';
+    if (state === 'playing' || state === 'over') {
+      ctx.font = 'bold 84px system-ui, sans-serif';
+      ctx.fillText(String(score), W / 2, 120);
+    }
+    if (state === 'ready') {
+      ctx.font = 'bold 56px system-ui, sans-serif';
+      ctx.fillText('Flappy Muse', W / 2, 150);
+      ctx.font = '30px system-ui, sans-serif';
+      ctx.fillStyle = '#b8e6c8';
+      ctx.fillText('Pinch para volar 🐦', W / 2, 470);
+      if (best > 0) { ctx.fillStyle = '#9a9a9a'; ctx.font = '26px system-ui, sans-serif'; ctx.fillText('Récord: ' + best, W / 2, 515); }
+    }
+    if (state === 'over') {
+      ctx.font = 'bold 52px system-ui, sans-serif';
+      ctx.fillText('¡Fin del vuelo!', W / 2, 300);
+      ctx.font = '32px system-ui, sans-serif';
+      ctx.fillStyle = '#b8e6c8';
+      ctx.fillText('Puntos: ' + score + ' · Récord: ' + best, W / 2, 355);
+      ctx.fillStyle = '#9a9a9a';
+      ctx.font = '26px system-ui, sans-serif';
+      ctx.fillText('Pinch para intentarlo de nuevo', W / 2, 470);
+    }
+  }
+
+  function loop(ts) {
+    if (last === null) last = ts;
+    const dt = Math.min(0.033, (ts - last) / 1000);
+    last = ts;
+    step(dt);
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  // El pinch de la Neural Band llega como Enter; también aceptamos espacio, flecha arriba y toque/click (para probar en pantalla).
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowUp') { e.preventDefault(); flap(); }
+  });
+  document.addEventListener('pointerdown', () => flap());
+  canvas.focus();
+  reset();
+  requestAnimationFrame(loop);
+</script>
+</body>
+</html>
