@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Muse Viajes (prueba): agenda del día en París para las Meta Ray-Ban Display de Jen. Dónde deberías estar, qué sigue y a qué hora moverte.">
+<meta name="mrbd-web-app-capable" content="yes">
+<title>Muse Viajes · París</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width:100%; height:100%; background:#000; overflow:hidden; }
+  body { font-family: system-ui, sans-serif; color:#fff; padding:30px 34px; display:flex; flex-direction:column; }
+  .topbar { display:flex; justify-content:space-between; align-items:baseline; }
+  .clock { font-size:64px; font-weight:800; letter-spacing:1px; }
+  .clock small { font-size:24px; color:#9a9a9a; font-weight:600; }
+  .badge { font-size:19px; font-weight:700; color:#ffd23e; border:2px solid #ffd23e; border-radius:999px; padding:5px 14px; }
+  .daybar { height:10px; background:#222; border-radius:99px; margin:16px 0 20px; overflow:hidden; }
+  .daybar > div { height:100%; background:linear-gradient(90deg,#39d353,#7ee2a8); border-radius:99px; transition:width .5s; }
+  .screen { display:none; flex:1; flex-direction:column; }
+  .screen.active { display:flex; }
+  .kicker { font-size:22px; font-weight:700; letter-spacing:3px; text-transform:uppercase; }
+  .card { border-radius:28px; padding:26px 28px; margin-top:14px; border:3px solid; }
+  .title { font-size:47px; font-weight:800; line-height:1.08; margin:8px 0 4px; }
+  .place { font-size:27px; color:#e8e8e8; }
+  .hours { font-size:25px; color:#bdbdbd; margin-top:2px; }
+  .notes { margin-top:16px; font-size:25px; line-height:1.35; color:#f2f2f2; }
+  .notes div { margin:5px 0; }
+  .movechip { margin-top:auto; border-radius:22px; padding:18px 22px; font-size:28px; font-weight:700; background:#12291a; border:3px solid #39d353; color:#c9f5d6; }
+  .movechip.urgent { background:#3a2a05; border-color:#ffd23e; color:#ffe9a8; animation:pulse 1s infinite alternate; }
+  @keyframes pulse { from { transform:scale(1); } to { transform:scale(1.025); } }
+  .c-comida  { border-color:#ffb84d; box-shadow:0 0 34px rgba(255,184,77,.35); } .c-comida .kicker { color:#ffb84d; }
+  .c-cultura { border-color:#c39bff; box-shadow:0 0 34px rgba(195,155,255,.35); } .c-cultura .kicker { color:#c39bff; }
+  .c-paseo   { border-color:#39d353; box-shadow:0 0 34px rgba(57,211,83,.32); } .c-paseo .kicker { color:#39d353; }
+  .c-libre   { border-color:#4dc3ff; box-shadow:0 0 30px rgba(77,195,255,.30); } .c-libre .kicker { color:#4dc3ff; }
+  .row { display:flex; gap:14px; align-items:center; padding:13px 16px; border-radius:18px; margin-top:10px; border:2px solid #2c2c2c; font-size:25px; }
+  .row .t { color:#9a9a9a; font-size:22px; min-width:118px; }
+  .row.now { border-color:#fff; background:#161616; font-weight:700; }
+  .row.past { opacity:.38; }
+  .hint { margin-top:14px; font-size:20px; color:#8a8a8a; text-align:center; }
+  .big { font-size:40px; font-weight:800; line-height:1.15; }
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="clock"><span id="clock">--:--</span> <small>París</small></div>
+    <div class="badge">PRUEBA ×60</div>
+  </div>
+  <div class="daybar"><div id="dayprog" style="width:0%"></div></div>
+
+  <section class="screen active" id="scr-now"></section>
+  <section class="screen" id="scr-next"></section>
+  <section class="screen" id="scr-day"></section>
+
+  <p class="hint">Desliza ↑ ↓ para cambiar de pantalla · Pinch: +30 min (prueba)</p>
+<script>
+  // ===== Datos de PRUEBA: miércoles 30 de diciembre en París (sin códigos, precios ni datos personales) =====
+  // move = hora a la que hay que salir hacia esta actividad. Horas de salida de ejemplo para la prueba.
+  const DAY = [
+    { start:'10:30', end:'12:15', icon:'🗼', title:'Trocadéro', place:'Explanada del Trocadéro', cat:'paseo',
+      notes:['📸 El mejor ángulo de la Torre Eiffel','☕ Café en las terrazas de la plaza'], move:'10:05' },
+    { start:'13:30', end:'15:00', icon:'🍽️', title:'Madame Brasserie', place:'Torre Eiffel · 1er piso', cat:'comida',
+      notes:['🛂 Llega 13:15: hay control de seguridad','🪟 Pide mesa con vista si se puede'], move:'12:55' },
+    { start:'15:20', end:'16:00', icon:'🛍️', title:'Champs-Élysées', place:'De la Concordia al Arco', cat:'paseo',
+      notes:['🚶 Paseo tranquilo, sin prisa','🧥 Abrigo a la mano: baja la temperatura'], move:'15:05' },
+    { start:'16:30', end:'19:30', icon:'🏛️', title:'Museo del Louvre', place:'Entrada por la Pirámide', cat:'cultura',
+      notes:['🎟️ Entra directo a Denon: Mona Lisa','🕢 El museo cierra 19:30 en punto'], move:'16:10' },
+    { start:'20:30', end:'23:00', icon:'🍷', title:'Le Cinq', place:'Four Seasons George V', cat:'comida',
+      notes:['👔 Cena elegante: código formal','🚕 Pide el auto con 10 min de margen'], move:'19:55' },
+  ];
+  const DAY_START = 8 * 60, DAY_END = 23 * 60 + 30;
+
+  const toMin = s => { const [h, m] = s.split(':').map(Number); return h * 60 + m; };
+  const fmt = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+
+  // ===== Reloj simulado: arranca 10:12 y avanza ×60 (1 s real = 1 min de París) =====
+  const T0 = Date.now();
+  let jump = 0; // minutos extra por pinch
+  const simNow = () => 10 * 60 + 12 + Math.floor((Date.now() - T0) / 1000) + jump;
+
+  const screens = ['scr-now', 'scr-next', 'scr-day'];
+  let scr = 0;
+
+  function stateAt(now) {
+    for (const a of DAY) if (now >= toMin(a.start) && now < toMin(a.end)) return { mode: 'in', act: a };
+    const next = DAY.find(a => now < toMin(a.start));
+    if (next) return { mode: now >= toMin(next.move) ? 'move' : 'free', next };
+    return { mode: 'done' };
+  }
+  const nextAfter = a => DAY[DAY.indexOf(a) + 1] || null;
+
+  function moveChip(next, now) {
+    if (!next) return '';
+    const mv = toMin(next.move), left = mv - now;
+    if (now >= mv && now < toMin(next.start)) return `<div class="movechip urgent">🚶 ¡A moverse! Sal ya rumbo a ${next.title} (${next.start})</div>`;
+    if (left <= 45) return `<div class="movechip urgent">🚶 Sal a las ${next.move} hacia ${next.title} — en ${left} min</div>`;
+    return `<div class="movechip">🚶 Sal a las ${next.move} hacia ${next.title}</div>`;
+  }
+
+  function render() {
+    const now = simNow();
+    document.getElementById('clock').textContent = fmt(now);
+    document.getElementById('dayprog').style.width = Math.max(0, Math.min(100, (now - DAY_START) / (DAY_END - DAY_START) * 100)) + '%';
+    const st = stateAt(now);
+
+    // --- Pantalla AHORA ---
+    let nowHtml = '';
+    if (st.mode === 'in') {
+      const a = st.act, nx = nextAfter(a);
+      nowHtml = `<div class="kicker" style="color:#7ee2a8">Ahora · deberías estar aquí</div>
+        <div class="card c-${a.cat}"><div style="font-size:52px">${a.icon}</div>
+        <div class="title">${a.title}</div><div class="place">${a.place}</div>
+        <div class="hours">${a.start} – ${a.end} · termina en ${toMin(a.end) - now} min</div>
+        <div class="notes">${a.notes.map(n => `<div>${n}</div>`).join('')}</div></div>
+        ${moveChip(nx, now)}`;
+    } else if (st.mode === 'move' || st.mode === 'free') {
+      const nx = st.next;
+      nowHtml = `<div class="kicker" style="color:#4dc3ff">${st.mode === 'move' ? 'Ahora · a moverse' : 'Ahora · tiempo libre'}</div>
+        <div class="card c-libre"><div style="font-size:52px">🌿</div>
+        <div class="title">${st.mode === 'move' ? 'Rumbo a lo que sigue' : 'Sin prisa'}</div>
+        <div class="place">Lo siguiente: ${nx.icon} ${nx.title} a las ${nx.start}</div>
+        <div class="hours">Empieza en ${toMin(nx.start) - now} min</div></div>
+        ${moveChip(nx, now)}`;
+    } else {
+      nowHtml = `<div class="kicker" style="color:#7ee2a8">Ahora</div>
+        <div class="card c-libre"><div style="font-size:52px">🌙</div>
+        <div class="title">Día terminado</div><div class="place">A descansar. Mañana, más París.</div></div>`;
+    }
+    document.getElementById('scr-now').innerHTML = nowHtml;
+
+    // --- Pantalla SIGUIENTE ---
+    const upcoming = st.mode === 'in' ? nextAfter(st.act) : (st.next || null);
+    document.getElementById('scr-next').innerHTML = upcoming
+      ? `<div class="kicker" style="color:#c39bff">Lo que sigue</div>
+         <div class="card c-${upcoming.cat}"><div style="font-size:52px">${upcoming.icon}</div>
+         <div class="title">${upcoming.title}</div><div class="place">${upcoming.place}</div>
+         <div class="hours">${upcoming.start} – ${upcoming.end} · sal a las ${upcoming.move}</div>
+         <div class="notes">${upcoming.notes.map(n => `<div>${n}</div>`).join('')}</div></div>`
+      : `<div class="kicker" style="color:#c39bff">Lo que sigue</div>
+         <div class="card c-libre"><div class="big">Nada más por hoy 🌙</div></div>`;
+
+    // --- Pantalla EL DÍA ---
+    document.getElementById('scr-day').innerHTML =
+      `<div class="kicker" style="color:#ffb84d">Hoy · mié 30 de diciembre</div>` +
+      DAY.map(a => {
+        const cls = now >= toMin(a.end) ? 'past' : (now >= toMin(a.start) ? 'now' : '');
+        return `<div class="row ${cls}"><span class="t">${a.start}</span><span>${a.icon} ${a.title}</span></div>`;
+      }).join('');
+
+    screens.forEach((id, i) => document.getElementById(id).classList.toggle('active', i === scr));
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown') { e.preventDefault(); scr = Math.min(screens.length - 1, scr + 1); render(); }
+    if (e.key === 'ArrowUp')   { e.preventDefault(); scr = Math.max(0, scr - 1); render(); }
+    if (e.key === 'Enter')     { e.preventDefault(); jump += 30; render(); } // en la prueba, el pinch adelanta el reloj
+  });
+  document.addEventListener('pointerdown', () => { jump += 30; render(); });
+  render();
+  setInterval(render, 1000);
+</script>
+</body>
+</html>
