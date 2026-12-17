@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Flappy Muse: un juego estilo Flappy Bird para las Meta Ray-Ban Display de Jen. Cada pinch hace volar al pajarito cobrizo.">
+<meta name="description" content="Flappy Muse: un juego estilo Flappy Bird para las Meta Ray-Ban Display de Jen. Cada pinch hace volar al pajarito cobrizo. Con efectos de sonido y musiquita sintetizados.">
 <meta name="mrbd-web-app-capable" content="yes">
 <title>Flappy Muse</title>
 <style>
@@ -37,14 +37,51 @@
   let best = parseInt(localStorage.getItem('muse-flappy-best') || '0', 10);
   let last = null;
 
+  // ===== Audio: todo sintetizado con Web Audio, sin archivos =====
+  let actx = null, musicTimer = null, musicStep = 0;
+  let muted = localStorage.getItem('muse-flappy-muted') === '1';
+
+  function ensureAudio() {
+    if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { actx = null; } }
+    if (actx && actx.state === 'suspended') actx.resume();
+  }
+  function tone(freq, t0, dur, type, vol, slideTo) {
+    if (!actx || muted) return;
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = type || 'square';
+    o.frequency.setValueAtTime(freq, t0);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+    g.gain.setValueAtTime(vol, t0);
+    g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+    o.connect(g); g.connect(actx.destination);
+    o.start(t0); o.stop(t0 + dur + 0.02);
+  }
+  function sfxFlap()  { if (actx) tone(500, actx.currentTime, 0.12, 'square', 0.055, 920); }
+  function sfxScore() { if (!actx) return; const t = actx.currentTime; tone(880, t, 0.09, 'square', 0.055); tone(1318, t + 0.09, 0.15, 'square', 0.055); }
+  function sfxOver()  { if (!actx) return; const t = actx.currentTime; [392, 330, 262, 196].forEach((f, i) => tone(f, t + i * 0.13, 0.17, 'sawtooth', 0.045)); }
+
+  // Musiquita original: loop de 16 corcheas, pentatónica mayor, onda triangular suave.
+  const MELODY = [523, 587, 659, 784, 659, 587, 523, 587, 659, 784, 880, 784, 659, 587, 659, 523];
+  const BASS   = [131, 0, 196, 0, 131, 0, 196, 0, 147, 0, 196, 0, 131, 0, 196, 0];
+  function musicTick() {
+    if (!actx || muted || state !== 'playing') return;
+    const t = actx.currentTime + 0.05;
+    const f = MELODY[musicStep % 16]; if (f) tone(f, t, 0.16, 'triangle', 0.04);
+    const b = BASS[musicStep % 16];   if (b) tone(b, t, 0.2, 'sine', 0.045);
+    musicStep++;
+  }
+  function startMusic() { if (!musicTimer) { musicStep = 0; musicTimer = setInterval(musicTick, 170); } }
+  function stopMusic()  { if (musicTimer) { clearInterval(musicTimer); musicTimer = null; } }
+
   function reset() {
     birdY = H / 2; vel = 0; pipes = []; score = 0;
     pipes.push({ x: W + 120, gapY: 150 + Math.random() * (H - 300), passed: false });
   }
 
   function flap() {
-    if (state === 'ready') { state = 'playing'; vel = FLAP; }
-    else if (state === 'playing') { vel = FLAP; }
+    ensureAudio();
+    if (state === 'ready') { state = 'playing'; vel = FLAP; sfxFlap(); startMusic(); }
+    else if (state === 'playing') { vel = FLAP; sfxFlap(); }
     else if (state === 'over') { reset(); state = 'ready'; }
   }
 
@@ -55,7 +92,7 @@
       birdY += vel * dt;
       for (const p of pipes) {
         p.x -= PIPE_SPEED * dt;
-        if (!p.passed && p.x + PIPE_WIDTH < BIRD_X - BIRD_R) { p.passed = true; score++; }
+        if (!p.passed && p.x + PIPE_WIDTH < BIRD_X - BIRD_R) { p.passed = true; score++; sfxScore(); }
       }
       if (pipes.length && pipes[pipes.length - 1].x < W - PIPE_SPACING) {
         pipes.push({ x: W + 40, gapY: 150 + Math.random() * (H - 300), passed: false });
@@ -75,6 +112,7 @@
 
   function gameOver() {
     state = 'over';
+    stopMusic(); sfxOver();
     if (score > best) { best = score; localStorage.setItem('muse-flappy-best', String(best)); }
   }
 
@@ -104,7 +142,7 @@
   function draw() {
     ctx.fillStyle = '#000';
     ctx.fillRect(0, 0, W, H);
-    // tuberías (hojas verdes brillantes: en el lente, el negro es transparente)
+    // tuberías (verdes brillantes: en el lente, el negro es transparente)
     for (const p of pipes) {
       ctx.fillStyle = '#39d353';
       ctx.fillRect(p.x, 0, PIPE_WIDTH, p.gapY);
@@ -117,6 +155,10 @@
     ctx.fillStyle = '#14532d';
     ctx.fillRect(0, H - 8, W, 8);
     drawBird();
+    // indicador de sonido
+    ctx.textAlign = 'right';
+    ctx.font = '30px system-ui, sans-serif';
+    ctx.fillText(muted ? '🔇' : '🔊', W - 18, 44);
     // textos
     ctx.fillStyle = '#fff';
     ctx.textAlign = 'center';
@@ -130,7 +172,9 @@
       ctx.font = '30px system-ui, sans-serif';
       ctx.fillStyle = '#b8e6c8';
       ctx.fillText('Pinch para volar 🐦', W / 2, 470);
-      if (best > 0) { ctx.fillStyle = '#9a9a9a'; ctx.font = '26px system-ui, sans-serif'; ctx.fillText('Récord: ' + best, W / 2, 515); }
+      ctx.fillStyle = '#9a9a9a'; ctx.font = '24px system-ui, sans-serif';
+      ctx.fillText('Desliza ↓ para silenciar', W / 2, 512);
+      if (best > 0) { ctx.fillText('Récord: ' + best, W / 2, 548); }
     }
     if (state === 'over') {
       ctx.font = 'bold 52px system-ui, sans-serif';
@@ -154,7 +198,15 @@
   }
 
   // El pinch de la Neural Band llega como Enter; también aceptamos espacio, flecha arriba y toque/click (para probar en pantalla).
+  // Deslizar hacia abajo (ArrowDown) alterna el silencio.
   document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      muted = !muted;
+      localStorage.setItem('muse-flappy-muted', muted ? '1' : '0');
+      if (muted) stopMusic(); else if (state === 'playing') startMusic();
+      return;
+    }
     if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowUp') { e.preventDefault(); flap(); }
   });
   document.addEventListener('pointerdown', () => flap());
