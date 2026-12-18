@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Muse Viajes (prueba): agenda del día en París para las Meta Ray-Ban Display de Jen. Dónde deberías estar, qué sigue y a qué hora moverte.">
+<meta name="description" content="Muse Viajes: agenda real del viaje París–Barcelona para las Meta Ray-Ban Display de Jen. Dónde deberías estar, qué sigue y a qué hora moverte. Solo lugares públicos y horarios.">
 <meta name="mrbd-web-app-capable" content="yes">
-<title>Muse Viajes · París</title>
+<title>Muse Viajes · París–Barcelona</title>
 <style>
   * { box-sizing: border-box; margin: 0; }
   html, body { width:100%; height:100%; background:#000; overflow:hidden; }
@@ -13,7 +13,7 @@
   .topbar { display:flex; justify-content:space-between; align-items:baseline; }
   .clock { font-size:64px; font-weight:800; letter-spacing:1px; }
   .clock small { font-size:24px; color:#9a9a9a; font-weight:600; }
-  .badge { font-size:19px; font-weight:700; color:#ffd23e; border:2px solid #ffd23e; border-radius:999px; padding:5px 14px; }
+  .badge { font-size:19px; font-weight:700; color:#7ee2a8; border:2px solid #39d353; border-radius:999px; padding:5px 14px; }
   .daybar { height:10px; background:#222; border-radius:99px; margin:16px 0 20px; overflow:hidden; }
   .daybar > div { height:100%; background:linear-gradient(90deg,#39d353,#7ee2a8); border-radius:99px; transition:width .5s; }
   .screen { display:none; flex:1; flex-direction:column; }
@@ -32,6 +32,7 @@
   .c-cultura { border-color:#c39bff; box-shadow:0 0 34px rgba(195,155,255,.35); } .c-cultura .kicker { color:#c39bff; }
   .c-paseo   { border-color:#39d353; box-shadow:0 0 34px rgba(57,211,83,.32); } .c-paseo .kicker { color:#39d353; }
   .c-libre   { border-color:#4dc3ff; box-shadow:0 0 30px rgba(77,195,255,.30); } .c-libre .kicker { color:#4dc3ff; }
+  .c-viaje   { border-color:#f2f2f2; box-shadow:0 0 30px rgba(255,255,255,.28); } .c-viaje .kicker { color:#f2f2f2; }
   .row { display:flex; gap:14px; align-items:center; padding:13px 16px; border-radius:18px; margin-top:10px; border:2px solid #2c2c2c; font-size:25px; }
   .row .t { color:#9a9a9a; font-size:22px; min-width:118px; }
   .row.now { border-color:#fff; background:#161616; font-weight:700; }
@@ -42,8 +43,8 @@
 </head>
 <body>
   <div class="topbar">
-    <div class="clock"><span id="clock">--:--</span> <small>París</small></div>
-    <div class="badge">PRUEBA ×60</div>
+    <div class="clock"><span id="clock">--:--</span> <small id="city">París</small></div>
+    <div class="badge" id="datebadge">—</div>
   </div>
   <div class="daybar"><div id="dayprog" style="width:0%"></div></div>
 
@@ -51,67 +52,197 @@
   <section class="screen" id="scr-next"></section>
   <section class="screen" id="scr-day"></section>
 
-  <p class="hint">Desliza ↑ ↓ para cambiar de pantalla · Pinch: +30 min (prueba)</p>
+  <p class="hint">Desliza ↑ ↓ para cambiar de pantalla · Pinch: volver a AHORA</p>
 <script>
-  // ===== Datos de PRUEBA: miércoles 30 de diciembre en París (sin códigos, precios ni datos personales) =====
-  // move = hora a la que hay que salir hacia esta actividad. Horas de salida de ejemplo para la prueba.
-  const DAY = [
-    { start:'10:30', end:'12:15', icon:'🗼', title:'Trocadéro', place:'Explanada del Trocadéro', cat:'paseo',
-      notes:['📸 El mejor ángulo de la Torre Eiffel','☕ Café en las terrazas de la plaza'], move:'10:05' },
-    { start:'13:30', end:'15:00', icon:'🍽️', title:'Madame Brasserie', place:'Torre Eiffel · 1er piso', cat:'comida',
-      notes:['🛂 Llega 13:15: hay control de seguridad','🪟 Pide mesa con vista si se puede'], move:'12:55' },
-    { start:'15:20', end:'16:00', icon:'🛍️', title:'Champs-Élysées', place:'De la Concordia al Arco', cat:'paseo',
-      notes:['🚶 Paseo tranquilo, sin prisa','🧥 Abrigo a la mano: baja la temperatura'], move:'15:05' },
-    { start:'16:30', end:'19:30', icon:'🏛️', title:'Museo del Louvre', place:'Entrada por la Pirámide', cat:'cultura',
-      notes:['🎟️ Entra directo a Denon: Mona Lisa','🕢 El museo cierra 19:30 en punto'], move:'16:10' },
-    { start:'20:30', end:'23:00', icon:'🍷', title:'Le Cinq', place:'Four Seasons George V', cat:'comida',
-      notes:['👔 Cena elegante: código formal','🚕 Pide el auto con 10 min de margen'], move:'19:55' },
-  ];
-  const DAY_START = 8 * 60, DAY_END = 23 * 60 + 30;
+  // ===== Itinerario REAL París–Barcelona (27 dic 2026 – 7 ene 2027), hora local de cada ciudad =====
+  // Corte de privacidad: solo títulos, lugares públicos, horarios y notas prácticas.
+  // SIN códigos de confirmación, SIN precios, SIN números de vuelo/tren, SIN asientos, hoteles genéricos.
+  // move = hora a la que hay que salir hacia esa actividad (de los traslados del plan).
+  const TRIP = {
+    '2026-12-28': { city:'París', label:'Lun 28 de diciembre', acts:[
+      { start:'05:20', end:'16:00', icon:'✈️', title:'Vuelo a París', place:'Llegada a CDG · 16:00', cat:'viaje', notes:['🏠 Sal de casa ~19:20 (hora CDMX, dom 27)','🛬 Al aterrizar: inmigración y equipaje sin prisa'] },
+      { start:'16:00', end:'18:30', icon:'🚕', title:'Traslado al hotel', place:'CDG → zona Ópera', cat:'viaje', notes:['🧳 Recoge todo el equipaje antes de salir'] },
+      { start:'18:30', end:'19:30', icon:'🏨', title:'Check-in', place:'Hotel · zona Ópera', cat:'libre', notes:['🧥 Uniqlo Opéra está a 2 min, por si falta algo de frío'], move:'18:25' },
+      { start:'20:00', end:'21:30', icon:'🍽️', title:'Café de la Paix', place:'Place de l\u2019Opéra', cat:'comida', notes:['🌙 Cena ligera: hoy fue día de viaje'], move:'19:50' },
+    ]},
+    '2026-12-29': { city:'París', label:'Mar 29 de diciembre', acts:[
+      { start:'08:30', end:'09:30', icon:'☕', title:'Desayuno en el hotel', place:'Hotel · zona Ópera', cat:'comida', notes:[] },
+      { start:'09:45', end:'11:15', icon:'🛍️', title:'Galeries Lafayette', place:'40 Bd Haussmann', cat:'paseo', notes:['🏛️ Sube a la cúpula y a la terraza: vista de París'], move:'09:35' },
+      { start:'11:30', end:'12:15', icon:'🌿', title:'Palais Royal', place:'Jardines del Palais Royal', cat:'paseo', notes:['📸 Las columnas de Buren están en el patio'], move:'11:20' },
+      { start:'12:15', end:'12:45', icon:'☕', title:'Café Kitsuné', place:'Galerie de Montpensier', cat:'comida', notes:['🦊 Café rápido entre jardines'], move:'12:12' },
+      { start:'13:00', end:'14:30', icon:'🥞', title:'Breizh Café', place:'Bourse de Commerce', cat:'comida', notes:['🥞 Brunch de crepas bretonas'], move:'12:45' },
+      { start:'15:00', end:'17:30', icon:'🌳', title:'Tuileries · Vendôme · Opéra', place:'Jardín de las Tullerías', cat:'paseo', notes:['🚶 Paseo largo y tranquilo'], move:'14:45' },
+      { start:'17:30', end:'18:30', icon:'😴', title:'Descanso en el hotel', place:'Hotel · zona Ópera', cat:'libre', notes:['🔋 Recarga energías para la cena'], move:'17:30' },
+      { start:'19:00', end:'20:30', icon:'🍽️', title:'Café de la Paix', place:'Place de l\u2019Opéra', cat:'comida', notes:[], move:'18:50' },
+    ]},
+    '2026-12-30': { city:'París', label:'Mié 30 de diciembre', acts:[
+      { start:'08:30', end:'09:30', icon:'☕', title:'Desayuno — Carette', place:'Place du Trocadéro', cat:'comida', notes:['🥐 Con vista a la Torre Eiffel'], move:'08:05' },
+      { start:'09:30', end:'10:00', icon:'📸', title:'Trocadéro · fotografías', place:'Explanada del Trocadéro', cat:'paseo', notes:['📸 El mejor ángulo de la Torre Eiffel'] },
+      { start:'10:30', end:'12:30', icon:'🗼', title:'Torre Eiffel — la cima', place:'Ascensores a la cima', cat:'cultura', notes:['🛂 Llega con margen: control de acceso'], move:'10:05' },
+      { start:'13:30', end:'15:00', icon:'🍽️', title:'Madame Brasserie', place:'Torre Eiffel · 1er piso', cat:'comida', notes:['🛂 Llega 12:45: hay control de seguridad','🪟 Mesa junto a ventana'], move:'12:45' },
+      { start:'15:20', end:'16:00', icon:'🛍️', title:'Champs-Élysées', place:'Av. de los Campos Elíseos', cat:'paseo', notes:['🚶 Paseo tranquilo, sin prisa'], move:'15:05' },
+      { start:'16:30', end:'19:30', icon:'🏛️', title:'Museo del Louvre', place:'Entrada por la Pirámide', cat:'cultura', notes:['🖼️ Directo a Denon: la Mona Lisa','🕢 El museo cierra 19:30 en punto'], move:'16:00' },
+      { start:'20:30', end:'22:30', icon:'🍷', title:'Le Cinq', place:'Av. George V', cat:'comida', notes:['👔 Cena elegante: código formal'], move:'19:55' },
+    ]},
+    '2026-12-31': { city:'París', label:'Jue 31 de diciembre', acts:[
+      { start:'08:30', end:'09:30', icon:'☕', title:'Desayuno — Café de Flore', place:'Boulevard Saint-Germain', cat:'comida', notes:['☕ El clásico de Saint-Germain'], move:'08:05' },
+      { start:'10:00', end:'11:00', icon:'⛪', title:'Sainte-Chapelle', place:'Île de la Cité', cat:'cultura', notes:['🌈 Los vitrales se ven mejor con sol de mañana'], move:'09:30' },
+      { start:'11:15', end:'12:15', icon:'🕍', title:'Notre-Dame de Paris', place:'Parvis Notre-Dame', cat:'cultura', notes:['⏳ Llega con margen: hay fila de acceso'], move:'11:05' },
+      { start:'13:00', end:'14:30', icon:'🥂', title:'Brunch — Le Ju', place:'Rue des Archives · Marais', cat:'comida', notes:['🥂 Brunch de fin de año'], move:'12:40' },
+      { start:'14:30', end:'16:30', icon:'🌿', title:'Marais · Place des Vosges', place:'Le Marais', cat:'paseo', notes:['🚶 La plaza más antigua de París'], move:'14:35' },
+      { start:'16:30', end:'19:00', icon:'😴', title:'Descanso en el hotel', place:'Hotel · zona Ópera', cat:'libre', notes:['✨ A prepararse para la noche'], move:'16:35' },
+      { start:'20:00', end:'23:30', icon:'🛥️', title:'Ducasse sur Seine', place:'Port Debilly · crucero cena', cat:'comida', notes:['🎆 Nochevieja navegando el Sena','🚕 El Uber sale 19:20'], move:'19:20' },
+    ]},
+    '2027-01-01': { city:'París', label:'Vie 1 de enero', acts:[
+      { start:'08:30', end:'09:30', icon:'☕', title:'Desayuno en el hotel', place:'Hotel · zona Ópera', cat:'comida', notes:['🎉 Feliz año nuevo'] },
+      { start:'11:00', end:'13:00', icon:'🛍️', title:'La Vallée Village', place:'Serris · outlet premium', cat:'paseo', notes:['🛍️ Día de compras: ~45 min de París'], move:'09:45' },
+      { start:'13:00', end:'14:30', icon:'🍽️', title:'Café Lapérouse', place:'La Vallée Village', cat:'comida', notes:[], move:'12:55' },
+      { start:'14:30', end:'15:15', icon:'🛍️', title:'Últimas compras', place:'La Vallée Village', cat:'paseo', notes:[] },
+      { start:'17:15', end:'19:15', icon:'🎪', title:'Cirque d\u2019Hiver — Volte', place:'Rue Amelot', cat:'cultura', notes:['🎟️ Llegada y acceso desde 16:30'], move:'15:15' },
+      { start:'20:00', end:'21:30', icon:'🍽️', title:'Café de la Paix', place:'Place de l\u2019Opéra', cat:'comida', notes:[], move:'19:40' },
+    ]},
+    '2027-01-02': { city:'París → Barcelona', label:'Sáb 2 de enero', acts:[
+      { start:'08:30', end:'09:30', icon:'☕', title:'Desayuno y maletas', place:'Hotel · zona Ópera', cat:'comida', notes:['🧳 Hoy se cambia de ciudad'] },
+      { start:'09:45', end:'11:00', icon:'🌿', title:'Paseo final — Ópera · Vendôme', place:'Place Vendôme', cat:'paseo', notes:['👋 Despedida de París'], move:'09:40' },
+      { start:'11:00', end:'12:00', icon:'🧳', title:'Check-out', place:'Hotel · zona Ópera', cat:'viaje', notes:[], move:'10:55' },
+      { start:'14:42', end:'21:35', icon:'🚄', title:'Tren a Barcelona', place:'Gare de Lyon → Barcelona Sants', cat:'viaje', notes:['🚉 Embarque en Gare de Lyon desde 13:30','🥪 El viaje dura ~6 h 50 min'], move:'12:00' },
+      { start:'21:35', end:'22:20', icon:'🚕', title:'Llegada a Barcelona', place:'Sants → taxi al hotel', cat:'viaje', notes:[] },
+      { start:'22:20', end:'23:00', icon:'🏨', title:'Check-in', place:'Hotel · Barcelona', cat:'libre', notes:['🌙 A descansar: mañana empieza Barcelona'] },
+    ]},
+    '2027-01-03': { city:'Barcelona', label:'Dom 3 de enero', acts:[
+      { start:'08:30', end:'09:15', icon:'☕', title:'Desayuno en el hotel', place:'Hotel · Barcelona', cat:'comida', notes:[] },
+      { start:'10:00', end:'11:30', icon:'🏠', title:'Casa Batlló', place:'Passeig de Gràcia 43', cat:'cultura', notes:['🐉 La casa del dragón de Gaudí'], move:'09:15' },
+      { start:'11:30', end:'12:15', icon:'🌿', title:'Passeig de Gràcia', place:'Manzana de la Discordia', cat:'paseo', notes:['🏛️ Fachadas modernistas en una sola cuadra'], move:'11:32' },
+      { start:'12:15', end:'12:50', icon:'🏛️', title:'La Pedrera — exterior', place:'Passeig de Gràcia 92', cat:'cultura', notes:['🌊 La fachada de olas de piedra'], move:'12:17' },
+      { start:'13:30', end:'14:45', icon:'🍽️', title:'Bodega Joan', place:'Carrer del Rosselló 164', cat:'comida', notes:['🍽️ Dinar catalán'], move:'13:00' },
+      { start:'15:15', end:'17:00', icon:'😴', title:'Descanso en el hotel', place:'Hotel · Barcelona', cat:'libre', notes:[], move:'14:45' },
+      { start:'17:30', end:'18:45', icon:'🌿', title:'Rambla de Catalunya', place:'Eixample', cat:'paseo', notes:['🚶 Paseo tranquilo de tarde'], move:'17:00' },
+      { start:'19:30', end:'21:00', icon:'🍽️', title:'La Llotja — El Nacional', place:'Passeig de Gràcia 24 bis', cat:'comida', notes:[], move:'18:50' },
+    ]},
+    '2027-01-04': { city:'Barcelona', label:'Lun 4 de enero', acts:[
+      { start:'08:00', end:'08:45', icon:'☕', title:'Desayuno en el hotel', place:'Hotel · Barcelona', cat:'comida', notes:[] },
+      { start:'09:30', end:'11:00', icon:'⛪', title:'Sagrada Família', place:'Acceso por Carrer de la Marina', cat:'cultura', notes:['🌟 La luz de mañana entra por el este'], move:'08:45' },
+      { start:'11:00', end:'11:30', icon:'🌿', title:'Paseo Avinguda Gaudí', place:'De la Sagrada a Sant Pau', cat:'paseo', notes:[], move:'11:02' },
+      { start:'11:30', end:'12:45', icon:'🏥', title:'Recinte Modernista de Sant Pau', place:'Carrer de Sant Antoni Maria Claret', cat:'cultura', notes:['🏛️ El otro tesoro modernista'], move:'11:32' },
+      { start:'13:00', end:'14:00', icon:'🍽️', title:'Sagradas Tapas', place:'Avinguda Gaudí 48', cat:'comida', notes:['🕒 Reserva por teléfono'], move:'12:50' },
+      { start:'14:30', end:'16:00', icon:'😴', title:'Descanso en el hotel', place:'Hotel · Barcelona', cat:'libre', notes:[], move:'14:00' },
+      { start:'16:30', end:'17:15', icon:'🎵', title:'Palau de la Música — visita', place:'Carrer del Palau de la Música', cat:'cultura', notes:['🎼 Visita libre antes del concierto'], move:'16:00' },
+      { start:'17:15', end:'17:45', icon:'☕', title:'Pausa y merienda', place:'Entorno del Palau', cat:'comida', notes:[] },
+      { start:'18:00', end:'19:30', icon:'🩰', title:'El Cascanueces', place:'Palau de la Música Catalana', cat:'cultura', notes:['🎟️ Llega 17:45 para ubicarse con calma'], move:'17:45' },
+      { start:'20:30', end:'22:30', icon:'🍽️', title:'7 Portes', place:'Passeig d\u2019Isabel II 14', cat:'comida', notes:['🍽️ Un clásico de Barcelona desde 1836'], move:'19:30' },
+    ]},
+    '2027-01-05': { city:'Barcelona', label:'Mar 5 de enero', acts:[
+      { start:'09:00', end:'10:00', icon:'🍫', title:'Granja M. Viader', place:'Carrer d\u2019en Xuclà', cat:'comida', notes:['🍫 Desayuno tradicional: chocolate con churros'], move:'08:30' },
+      { start:'10:00', end:'13:00', icon:'🌿', title:'Ciutat Vella — Gòtic y Born', place:'La Boqueria → el Born', cat:'paseo', notes:['🚶 A ritmo familiar, sin prisa'], move:'10:02' },
+      { start:'13:15', end:'14:30', icon:'🍽️', title:'Can Culleretes', place:'Carrer d\u2019en Quintana 5', cat:'comida', notes:['🍽️ El restaurante más antiguo de Barcelona'], move:'13:05' },
+      { start:'15:00', end:'16:30', icon:'😴', title:'Descanso en el hotel', place:'Hotel · Barcelona', cat:'libre', notes:['👑 A guardar energías para los Reyes'], move:'14:30' },
+      { start:'16:30', end:'19:00', icon:'👑', title:'Cabalgata de Reyes', place:'Parc de la Ciutadella', cat:'cultura', notes:['👑 La salida es 18:00: busca tu lugar con tiempo','🚕 Salida puntual 19:00 rumbo a la cena'], move:'16:20' },
+      { start:'20:00', end:'22:00', icon:'🍷', title:'Via Veneto', place:'Carrer de Ganduxer 10', cat:'comida', notes:['🍷 Cena gastronómica de Reyes'], move:'19:00' },
+    ]},
+    '2027-01-06': { city:'Barcelona', label:'Mié 6 de enero', acts:[
+      { start:'08:30', end:'09:15', icon:'☕', title:'Desayuno en el hotel', place:'Hotel · Barcelona', cat:'comida', notes:['👑 Día de Reyes'] },
+      { start:'10:00', end:'11:30', icon:'🌿', title:'Park Güell', place:'Zona monumental', cat:'cultura', notes:['🦎 El dragón de la escalinata'], move:'09:15' },
+      { start:'11:30', end:'13:00', icon:'🚶', title:'Vila de Gràcia', place:'Plazas de Gràcia', cat:'paseo', notes:['🌿 Virreina → Sol → Vila de Gràcia'], move:'11:32' },
+      { start:'13:30', end:'15:00', icon:'🍽️', title:'Botafumeiro', place:'Gran de Gràcia 81', cat:'comida', notes:['👑 Dinar de Reyes'], move:'13:05' },
+      { start:'15:30', end:'17:30', icon:'😴', title:'Descanso en el hotel', place:'Hotel · Barcelona', cat:'libre', notes:[], move:'15:00' },
+      { start:'17:30', end:'19:15', icon:'🌿', title:'Tarde libre', place:'Entorno del hotel', cat:'libre', notes:['🎁 Últimas compras si apetece'] },
+      { start:'19:30', end:'21:00', icon:'🍽️', title:'Tendiez', place:'En el hotel', cat:'comida', notes:['👑 Cena de Reyes, sin salir del hotel'], move:'19:20' },
+    ]},
+    '2027-01-07': { city:'Barcelona', label:'Jue 7 de enero', acts:[
+      { start:'08:30', end:'09:15', icon:'☕', title:'Desayuno en el hotel', place:'Hotel · Barcelona', cat:'comida', notes:['✈️ Hoy se vuela a casa'] },
+      { start:'09:15', end:'09:45', icon:'🧳', title:'Equipaje y check-out', place:'Hotel · Barcelona', cat:'viaje', notes:[] },
+      { start:'09:45', end:'10:45', icon:'🚕', title:'Taxi al aeropuerto', place:'Terminal 1 · BCN', cat:'viaje', notes:[], move:'09:45' },
+      { start:'10:45', end:'12:00', icon:'🛂', title:'Facturación y controles', place:'Aeropuerto BCN · T1', cat:'viaje', notes:['🛂 Con margen, sin correr'] },
+      { start:'12:00', end:'12:45', icon:'🍽️', title:'Comida antes del embarque', place:'Zona de salidas · T1', cat:'comida', notes:[] },
+      { start:'12:45', end:'13:45', icon:'🚪', title:'Puerta y embarque', place:'Puerta por anunciar', cat:'viaje', notes:['📺 Revisa las pantallas del aeropuerto'] },
+      { start:'13:45', end:'23:59', icon:'✈️', title:'Vuelo a Ciudad de México', place:'Llegada 19:45 (hora CDMX)', cat:'viaje', notes:['🏠 ¡Buen viaje de regreso!'] },
+    ]},
+  };
+  const FIRST = '2026-12-28', LAST = '2027-01-07';
 
   const toMin = s => { const [h, m] = s.split(':').map(Number); return h * 60 + m; };
   const fmt = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
 
-  // ===== Reloj simulado: arranca 10:12 y avanza ×60 (1 s real = 1 min de París) =====
-  const T0 = Date.now();
-  let jump = 0; // minutos extra por pinch
-  const simNow = () => 10 * 60 + 12 + Math.floor((Date.now() - T0) / 1000) + jump;
+  // "Ahora" siempre en la zona del viaje (París y Barcelona comparten hora en invierno).
+  function tripNow() {
+    const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date());
+    const p = {}; for (const x of parts) p[x.type] = x.value;
+    return { date: `${p.year}-${p.month}-${p.day}`, mins: (+p.hour) * 60 + (+p.minute), hhmm: `${p.hour}:${p.minute}` };
+  }
 
   const screens = ['scr-now', 'scr-next', 'scr-day'];
   let scr = 0;
 
-  function stateAt(now) {
-    for (const a of DAY) if (now >= toMin(a.start) && now < toMin(a.end)) return { mode: 'in', act: a };
-    const next = DAY.find(a => now < toMin(a.start));
-    if (next) return { mode: now >= toMin(next.move) ? 'move' : 'free', next };
+  function stateAt(day, now) {
+    for (const a of day.acts) if (now >= toMin(a.start) && now < toMin(a.end)) return { mode: 'in', act: a };
+    const next = day.acts.find(a => now < toMin(a.start));
+    if (next) return { mode: (next.move && now >= toMin(next.move)) ? 'move' : 'free', next };
     return { mode: 'done' };
   }
-  const nextAfter = a => DAY[DAY.indexOf(a) + 1] || null;
+  const nextAfter = (day, a) => day.acts[day.acts.indexOf(a) + 1] || null;
 
   function moveChip(next, now) {
-    if (!next) return '';
+    if (!next || !next.move) return '';
     const mv = toMin(next.move), left = mv - now;
     if (now >= mv && now < toMin(next.start)) return `<div class="movechip urgent">🚶 ¡A moverse! Sal ya rumbo a ${next.title} (${next.start})</div>`;
     if (left <= 45) return `<div class="movechip urgent">🚶 Sal a las ${next.move} hacia ${next.title} — en ${left} min</div>`;
     return `<div class="movechip">🚶 Sal a las ${next.move} hacia ${next.title}</div>`;
   }
 
-  function render() {
-    const now = simNow();
-    document.getElementById('clock').textContent = fmt(now);
-    document.getElementById('dayprog').style.width = Math.max(0, Math.min(100, (now - DAY_START) / (DAY_END - DAY_START) * 100)) + '%';
-    const st = stateAt(now);
+  function actCard(kicker, kickerColor, a, extra) {
+    return `<div class="kicker" style="color:${kickerColor}">${kicker}</div>
+      <div class="card c-${a.cat}"><div style="font-size:52px">${a.icon}</div>
+      <div class="title">${a.title}</div><div class="place">${a.place}</div>
+      <div class="hours">${a.start} – ${a.end}${extra || ''}</div>
+      ${a.notes.length ? `<div class="notes">${a.notes.map(n => `<div>${n}</div>`).join('')}</div>` : ''}</div>`;
+  }
 
-    // --- Pantalla AHORA ---
+  function render() {
+    const { date, mins: now, hhmm } = tripNow();
+    document.getElementById('clock').textContent = hhmm;
+    const day = TRIP[date];
+
+    if (!day) {
+      document.getElementById('dayprog').style.width = '0%';
+      if (date < FIRST) {
+        const days = Math.round((new Date(FIRST + 'T12:00:00') - new Date(date + 'T12:00:00')) / 86400000);
+        document.getElementById('city').textContent = 'París';
+        document.getElementById('datebadge').textContent = 'FALTAN ' + days + (days === 1 ? ' DÍA' : ' DÍAS');
+        document.getElementById('scr-now').innerHTML =
+          `<div class="kicker" style="color:#4dc3ff">Tu viaje</div>
+           <div class="card c-libre"><div style="font-size:52px">🗼</div>
+           <div class="title">París y Barcelona</div>
+           <div class="place">Empieza el lunes 28 de diciembre</div>
+           <div class="hours">Faltan ${days} ${days === 1 ? 'día' : 'días'} · aquí verás tu día en vivo</div></div>`;
+        document.getElementById('scr-next').innerHTML = actCard('Primer día · lun 28', '#c39bff', TRIP[FIRST].acts[0]);
+        document.getElementById('scr-day').innerHTML =
+          `<div class="kicker" style="color:#ffb84d">Lun 28 de diciembre</div>` +
+          TRIP[FIRST].acts.map(a => `<div class="row"><span class="t">${a.start}</span><span>${a.icon} ${a.title}</span></div>`).join('');
+      } else {
+        document.getElementById('city').textContent = 'En casa';
+        document.getElementById('datebadge').textContent = 'FIN DEL VIAJE';
+        document.getElementById('scr-now').innerHTML =
+          `<div class="kicker" style="color:#7ee2a8">Viaje terminado</div>
+           <div class="card c-libre"><div style="font-size:52px">🏠</div>
+           <div class="title">Ya están en casa</div><div class="place">París y Barcelona, completado 🌿</div></div>`;
+        document.getElementById('scr-next').innerHTML = `<div class="kicker" style="color:#c39bff">Lo que sigue</div><div class="card c-libre"><div class="big">El próximo viaje ✨</div></div>`;
+        document.getElementById('scr-day').innerHTML = `<div class="kicker" style="color:#ffb84d">El viaje</div><div class="card c-libre"><div class="big">28 dic — 7 ene · París y Barcelona</div></div>`;
+      }
+      screens.forEach((id, i) => document.getElementById(id).classList.toggle('active', i === scr));
+      return;
+    }
+
+    document.getElementById('city').textContent = day.city;
+    document.getElementById('datebadge').textContent = day.label.toUpperCase();
+    const first = toMin(day.acts[0].start), lastEnd = toMin(day.acts[day.acts.length - 1].end);
+    document.getElementById('dayprog').style.width = Math.max(0, Math.min(100, (now - first) / (lastEnd - first) * 100)) + '%';
+    const st = stateAt(day, now);
+
+    // --- AHORA ---
     let nowHtml = '';
     if (st.mode === 'in') {
-      const a = st.act, nx = nextAfter(a);
-      nowHtml = `<div class="kicker" style="color:#7ee2a8">Ahora · deberías estar aquí</div>
-        <div class="card c-${a.cat}"><div style="font-size:52px">${a.icon}</div>
-        <div class="title">${a.title}</div><div class="place">${a.place}</div>
-        <div class="hours">${a.start} – ${a.end} · termina en ${toMin(a.end) - now} min</div>
-        <div class="notes">${a.notes.map(n => `<div>${n}</div>`).join('')}</div></div>
-        ${moveChip(nx, now)}`;
+      const a = st.act, nx = nextAfter(day, a);
+      nowHtml = actCard('Ahora · deberías estar aquí', '#7ee2a8', a, ` · termina en ${toMin(a.end) - now} min`) + moveChip(nx, now);
     } else if (st.mode === 'move' || st.mode === 'free') {
       const nx = st.next;
       nowHtml = `<div class="kicker" style="color:#4dc3ff">${st.mode === 'move' ? 'Ahora · a moverse' : 'Ahora · tiempo libre'}</div>
@@ -123,25 +254,21 @@
     } else {
       nowHtml = `<div class="kicker" style="color:#7ee2a8">Ahora</div>
         <div class="card c-libre"><div style="font-size:52px">🌙</div>
-        <div class="title">Día terminado</div><div class="place">A descansar. Mañana, más París.</div></div>`;
+        <div class="title">Día terminado</div><div class="place">A descansar.</div></div>`;
     }
     document.getElementById('scr-now').innerHTML = nowHtml;
 
-    // --- Pantalla SIGUIENTE ---
-    const upcoming = st.mode === 'in' ? nextAfter(st.act) : (st.next || null);
+    // --- SIGUIENTE ---
+    const upcoming = st.mode === 'in' ? nextAfter(day, st.act) : (st.next || null);
     document.getElementById('scr-next').innerHTML = upcoming
-      ? `<div class="kicker" style="color:#c39bff">Lo que sigue</div>
-         <div class="card c-${upcoming.cat}"><div style="font-size:52px">${upcoming.icon}</div>
-         <div class="title">${upcoming.title}</div><div class="place">${upcoming.place}</div>
-         <div class="hours">${upcoming.start} – ${upcoming.end} · sal a las ${upcoming.move}</div>
-         <div class="notes">${upcoming.notes.map(n => `<div>${n}</div>`).join('')}</div></div>`
+      ? actCard('Lo que sigue', '#c39bff', upcoming, upcoming.move ? ` · sal a las ${upcoming.move}` : '')
       : `<div class="kicker" style="color:#c39bff">Lo que sigue</div>
          <div class="card c-libre"><div class="big">Nada más por hoy 🌙</div></div>`;
 
-    // --- Pantalla EL DÍA ---
+    // --- EL DÍA ---
     document.getElementById('scr-day').innerHTML =
-      `<div class="kicker" style="color:#ffb84d">Hoy · mié 30 de diciembre</div>` +
-      DAY.map(a => {
+      `<div class="kicker" style="color:#ffb84d">Hoy · ${day.label}</div>` +
+      day.acts.map(a => {
         const cls = now >= toMin(a.end) ? 'past' : (now >= toMin(a.start) ? 'now' : '');
         return `<div class="row ${cls}"><span class="t">${a.start}</span><span>${a.icon} ${a.title}</span></div>`;
       }).join('');
@@ -152,11 +279,11 @@
   document.addEventListener('keydown', e => {
     if (e.key === 'ArrowDown') { e.preventDefault(); scr = Math.min(screens.length - 1, scr + 1); render(); }
     if (e.key === 'ArrowUp')   { e.preventDefault(); scr = Math.max(0, scr - 1); render(); }
-    if (e.key === 'Enter')     { e.preventDefault(); jump += 30; render(); } // en la prueba, el pinch adelanta el reloj
+    if (e.key === 'Enter')     { e.preventDefault(); scr = 0; render(); }
   });
-  document.addEventListener('pointerdown', () => { jump += 30; render(); });
+  document.addEventListener('pointerdown', () => { scr = 0; render(); });
   render();
-  setInterval(render, 1000);
+  setInterval(render, 20000);
 </script>
 </body>
 </html>
